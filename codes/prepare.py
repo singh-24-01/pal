@@ -36,7 +36,10 @@ names = {
     'config_name': args.config_name,
 }
 
-inputter = inputters[args.inputter_name](args.use_all_persona)
+try:
+    inputter = inputters[args.inputter_name](args.use_all_persona)
+except TypeError:
+    inputter = inputters[args.inputter_name]()
 toker = build_model(only_toker=True, **names)
 
 with open(args.train_input_file) as f:
@@ -63,7 +66,7 @@ def process_data(line):
     inputs = inputter.convert_data_to_inputs(
         data=data,
         toker=toker,
-        use_all_persona=inputter.use_all_persona,
+        use_all_persona=getattr(inputter, "use_all_persona", False),
         encode_context=args.encode_context,
         **kwargs
     )

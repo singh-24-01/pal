@@ -161,7 +161,10 @@ names = {
 }
 
 toker = build_model(only_toker=True, local_rank=args.local_rank, **names)
-inputter = inputters[args.inputter_name](use_all_persona=args.use_all_persona,)
+try:
+    inputter = inputters[args.inputter_name](use_all_persona=args.use_all_persona)
+except TypeError:
+    inputter = inputters[args.inputter_name]()
 
 if args.local_rank == -1:
     train_dataloader = inputter.train_dataloader(
@@ -196,7 +199,7 @@ eval_dataloader_loss = inputter.valid_dataloader(
     toker=toker,
     corpus_file=args.eval_input_file,
     batch_size=args.eval_batch_size,
-    use_all_persona=inputter.use_all_persona,
+        use_all_persona=getattr(inputter, "use_all_persona", False),
     encode_context=args.encode_context,
     **dataloader_kwargs
 )

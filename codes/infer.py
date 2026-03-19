@@ -112,8 +112,10 @@ if args.fp16:
     model, optimizer = amp.initialize(model, opt_level="O1")
 
 model.eval()
-
-inputter = inputters[args.inputter_name](args.use_all_persona)
+try:
+    inputter = inputters[args.inputter_name](args.use_all_persona)
+except TypeError:
+    inputter = inputters[args.inputter_name]()
 dataloader_kwargs = {
     'max_src_turn': args.max_src_turn,
     'max_input_length': args.max_input_length,
@@ -163,8 +165,7 @@ for infer_idx, infer_input_file in enumerate(args.infer_input_file):
     infer_dataloader = inputter.infer_dataloader(
         infer_input_file,
         toker,
-        inputter.use_all_persona,
-        args.encode_context,
+        **({} if not hasattr(inputter, "use_all_persona") else {"use_all_persona": getattr(inputter, "use_all_persona", False), "encode_context": args.encode_context}),
         **dataloader_kwargs
     )
     metric_res = {}
@@ -173,7 +174,7 @@ for infer_idx, infer_input_file in enumerate(args.infer_input_file):
             corpus_file=infer_input_file,
             toker=toker,
             batch_size=args.infer_batch_size,
-            use_all_persona=inputter.use_all_persona,
+            use_all_persona=getattr(inputter, "use_all_persona", False),
             encode_context=args.encode_context,
             **dataloader_kwargs
         )
@@ -246,7 +247,7 @@ for infer_idx, infer_input_file in enumerate(args.infer_input_file):
         
         if not args.only_encode:
             generations = [cut_seq_to_eos(each, eos) for each in generations.tolist()]
-            persona = encoded_info['persona']
+            persona = encoded_info.get('persona', [''] * len(sample_ids))
 
         for idx in range(len(sample_ids)):
             p = posts[idx]
